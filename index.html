@@ -1440,7 +1440,7 @@
         '<th>Discount</th>' +
         '<th>Harga Jual</th>' +
         '<th>Total</th>' +
-        '<th>TOTAL FAKTUR</th>' +
+        (key === 'penjualan_nonpkp' ? '' : '<th>TOTAL FAKTUR</th>') +
         '<th>Sales</th>' +
         '<th>Customer</th>' +
         '<th>Kd Customer</th>' +
@@ -1470,7 +1470,7 @@
           else if (invKind[fk] === 'NOL') totTxt += '<span class="bd bd-nol" title="Total faktur nol — lihat tab Pelacak Batal">NOL</span>';
           else if (invKind[fk] === 'PARSIAL') totTxt += '<span class="bd bd-parsial" title="Ada item yang dibatalkan (dicoret). Total sudah bersih.">ITEM BATAL</span>';
         }
-        html += '<td class="num' + (show ? ' total-faktur-cell' : '') + '">' + totTxt + '</td>';
+        if (key !== 'penjualan_nonpkp') html += '<td class="num' + (show ? ' total-faktur-cell' : '') + '">' + totTxt + '</td>';
         html += '<td class="center">' + (show ? (r.Sales || '') : '') + '</td>';
         html += '<td class="col-customer">' + (show ? (r.Customer || '') : '') + '</td>';
         html += '<td class="center">' + (show ? (r['Kd Customer'] || '') : '') + '</td>';
