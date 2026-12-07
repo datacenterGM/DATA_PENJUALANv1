@@ -1235,6 +1235,15 @@
     const lapNonPkp = () => currentTab === 'penjualan_laporan_nonpkp';
     const lapNama = () => lapNonPkp() ? 'PRODUK KHUSUS' : lapRupa() ? 'RUPA-RUPA' : 'MINYAK FITRI';
     const lapData = () => tabState[lapNonPkp() ? 'penjualan_nonpkp' : lapRupa() ? 'penjualan_rupa' : 'penjualan_fitri'].data;
+    // Judul tampilan/Excel; kunci catatan (lapKunci) tetap memakai judul asli agar catatan lama tidak hilang.
+    const lapJudul = t => {
+      if (!lapRupa()) return t;
+      const g = lapNonPkp() ? 'Produk Khusus' : 'Produk Rupa Rupa';
+      if (t === 'Rekap per Bulan') return t + ' ' + g;
+      if (t.startsWith('Per Produk - ')) return 'Per ' + g + ' - ' + t.slice(13);
+      if (t.startsWith('Perbandingan ')) return 'Perbandingan ' + g + ' ' + t.slice(13);
+      return t;
+    };
     const lapKunci = t => (lapNonPkp() ? 'Khusus: ' : lapRupa() ? 'Rupa: ' : '') + t;
     const satuQty = (list, q) => new Set(list.map(r => r.Satuan || '-')).size > 1 ? '' : q;   // satuan campur: Qty tidak dijumlahkan
     function dataLaporan() {
@@ -1329,7 +1338,7 @@
       if (!lapData().length) { box.innerHTML = '<div class="empty-msg">Tidak ada data</div>'; return; }
       const sel = v => typeof v === 'number' ? '<td class="num">' + v.toLocaleString('id-ID') + '</td>' : '<td>' + String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</td>';
       const d = dataLaporan();
-      box.innerHTML = d.tabel.map((x, i) => '<h3 style="margin:1rem .5rem .4rem">' + x.t + ' ' + '<button class="btn-sm" style="width:auto;display:inline-block" type="button" onclick="unduhLaporan(' + i + ')">⬇ Unduh Excel</button></h3>' + (i === 2 ? '<div style="display:flex;flex-wrap:wrap;gap:.9rem;margin:0 .5rem .5rem">' +
+      box.innerHTML = d.tabel.map((x, i) => '<h3 style="margin:1rem .5rem .4rem">' + lapJudul(x.t) + ' ' + '<button class="btn-sm" style="width:auto;display:inline-block" type="button" onclick="unduhLaporan(' + i + ')">⬇ Unduh Excel</button></h3>' + (i === 2 ? '<div style="display:flex;flex-wrap:wrap;gap:.9rem;margin:0 .5rem .5rem">' +
         d.bulanAda.map(m => '<label style="cursor:pointer"><input type="checkbox" class="lap-bulan" value="' + m.k + '"' + (m.cek ? ' checked' : '') + ' onchange="pilihBulan(this)"> ' + m.label + '</label>').join('') +
         '</div>' : '') + '<table><thead><tr>' +
         x.h.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' +
@@ -1349,7 +1358,7 @@
       // Kolom A dikosongkan; kop di baris 3-4, judul di baris 5-6, tabel mulai B8.
       ws.getCell('B3').value = 'CV. GAJAH MAS';
       ws.getCell('B4').value = 'Dk.Candi RT 01 RW 01 Karanganyar Kebumen';
-      ['LAPORAN PENJUALAN ' + lapNama(), x.t].forEach((teks, r) => {
+      ['LAPORAN PENJUALAN ' + lapNama(), lapJudul(x.t)].forEach((teks, r) => {
         ws.mergeCells(5 + r, 2, 5 + r, n + 1);
         const c = ws.getCell(5 + r, 2);
         c.value = teks;
@@ -1406,7 +1415,7 @@
       ws.pageSetup.printArea = 'B1:' + ws.getColumn(n + 1).letter + (br + 5);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-      a.download = x.t + (lapRupa() ? ' - ' + lapNama().replace('RUPA-RUPA','Rupa-Rupa') + '.xlsx' : ' - Minyak Fitri.xlsx');
+      a.download = lapJudul(x.t) + (lapRupa() ? ' - ' + lapNama().replace('RUPA-RUPA','Rupa-Rupa') + '.xlsx' : ' - Minyak Fitri.xlsx');
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
