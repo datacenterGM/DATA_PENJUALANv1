@@ -416,6 +416,11 @@
     /* === Tab -> Dropdown === */
     .tabs .tab { display: none; }
     .tabs .tab[data-tab^="penjualan_"] { display: inline-block; }
+    .tabs .tab[data-tab$="nonpkp"] { display: none; }   /* Produk Khusus: dibuka lewat menu */
+    .dd-link { display:block; width:100%; text-align:left; background:none; border:1px solid var(--border); border-radius:6px; padding:.45rem .7rem; margin-bottom:.4rem; font-size:.85rem; font-weight:500; color:var(--text); cursor:pointer; }
+    .dd-link:last-child { margin-bottom:0; }
+    .dd-link:hover { background:#f0f0f0; }
+    :root[data-theme="dark"] .dd-link:hover { background:#21262d; }
     .tabs .tab-sel.idle { filter: grayscale(1); opacity: .7; }
     @media (max-width: 768px) { .tabs .tab[data-tab^="penjualan_"] { width: 100%; } }
     .tab-sel {
@@ -464,8 +469,8 @@
         <button class="tab" data-tab="penjualan_rupa">Penjualan Rupa-Rupa</button>
         <button class="tab" data-tab="penjualan_laporan">Laporan Bulanan Fitri</button>
         <button class="tab" data-tab="penjualan_laporan_rupa">Laporan Bulanan Rupa-Rupa</button>
-        <button class="tab" data-tab="penjualan_nonpkp">Penjualan Non-PKP</button>
-        <button class="tab" data-tab="penjualan_laporan_nonpkp">Laporan Bulanan Non-PKP</button>
+        <button class="tab" data-tab="penjualan_nonpkp">Penjualan Produk Khusus</button>
+        <button class="tab" data-tab="penjualan_laporan_nonpkp">Laporan Produk Khusus</button>
         <button class="tab" data-tab="batal">⚠ Pelacak Batal <span class="tab-n" id="batalN"></span></button>
       </div>
       
@@ -508,6 +513,11 @@
               <div class="hb-info" id="hbInfo">Pilih rentang tanggal + produk, isi harga beli baru.</div>
               <div id="hbList"></div>
             </div>
+            <div class="dropdown-section">
+              <h4>Produk Khusus</h4>
+              <button class="dd-link" type="button" onclick="bukaTab('penjualan_nonpkp')">📄 Penjualan Produk Khusus</button>
+              <button class="dd-link" type="button" onclick="bukaTab('penjualan_laporan_nonpkp')">📊 Laporan Produk Khusus</button>
+            </div>
             <div class="dropdown-section" id="clearAllSection" style="display:none;">
               <button class="btn-sm btn-danger" onclick="clearAllData()">
                 🗑️ Hapus Semua Data
@@ -544,7 +554,7 @@
             <option value="">Semua Produk</option>
             <option value="MINYAK">Minyak Fitri</option>
             <option value="RUPA">Rupa-Rupa</option>
-            <option value="NONPKP">Non-PKP</option>
+            <option value="NONPKP">Produk Khusus</option>
           </select>
         </div>
         <div class="table-wrapper"><div id="table-lengkap"></div></div>
@@ -698,6 +708,12 @@
         dropdown.classList.remove('open');
       }
     });
+
+    function bukaTab(k) {
+      dropdown.classList.remove('open');
+      const b = document.querySelector('#tabs .tab[data-tab="' + k + '"]');
+      if (b) b.click();
+    }
 
     const fileInput = document.getElementById('fileInput');
     fileInput.addEventListener('change', () => {
@@ -1217,9 +1233,9 @@
     }
     const lapRupa = () => currentTab === 'penjualan_laporan_rupa' || currentTab === 'penjualan_laporan_nonpkp';   // format satuan campur
     const lapNonPkp = () => currentTab === 'penjualan_laporan_nonpkp';
-    const lapNama = () => lapNonPkp() ? 'NON-PKP' : lapRupa() ? 'RUPA-RUPA' : 'MINYAK FITRI';
+    const lapNama = () => lapNonPkp() ? 'PRODUK KHUSUS' : lapRupa() ? 'RUPA-RUPA' : 'MINYAK FITRI';
     const lapData = () => tabState[lapNonPkp() ? 'penjualan_nonpkp' : lapRupa() ? 'penjualan_rupa' : 'penjualan_fitri'].data;
-    const lapKunci = t => (lapNonPkp() ? 'NonPKP: ' : lapRupa() ? 'Rupa: ' : '') + t;
+    const lapKunci = t => (lapNonPkp() ? 'Khusus: ' : lapRupa() ? 'Rupa: ' : '') + t;
     const satuQty = (list, q) => new Set(list.map(r => r.Satuan || '-')).size > 1 ? '' : q;   // satuan campur: Qty tidak dijumlahkan
     function dataLaporan() {
       const nama = k => k ? BULAN[parseInt(k.split('-')[1], 10) - 1] + ' ' + k.split('-')[0] : 'Tanpa tanggal';
