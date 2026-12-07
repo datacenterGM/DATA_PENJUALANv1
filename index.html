@@ -464,6 +464,8 @@
         <button class="tab" data-tab="penjualan_rupa">Penjualan Rupa-Rupa</button>
         <button class="tab" data-tab="penjualan_laporan">Laporan Bulanan Fitri</button>
         <button class="tab" data-tab="penjualan_laporan_rupa">Laporan Bulanan Rupa-Rupa</button>
+        <button class="tab" data-tab="penjualan_nonpkp">Penjualan Non-PKP</button>
+        <button class="tab" data-tab="penjualan_laporan_nonpkp">Laporan Bulanan Non-PKP</button>
         <button class="tab" data-tab="batal">⚠ Pelacak Batal <span class="tab-n" id="batalN"></span></button>
       </div>
       
@@ -542,6 +544,7 @@
             <option value="">Semua Produk</option>
             <option value="MINYAK">Minyak Fitri</option>
             <option value="RUPA">Rupa-Rupa</option>
+            <option value="NONPKP">Non-PKP</option>
           </select>
         </div>
         <div class="table-wrapper"><div id="table-lengkap"></div></div>
@@ -572,11 +575,19 @@
         <div class="pagination" id="page-penjualan_rupa"></div>
       </div>
 
+      <div class="tab-content" id="tab-penjualan_nonpkp">
+        <div class="table-wrapper"><div id="table-penjualan_nonpkp"></div></div>
+        <div class="pagination" id="page-penjualan_nonpkp"></div>
+      </div>
+
       <div class="tab-content" id="tab-penjualan_laporan">
         <div class="table-wrapper"><div id="table-penjualan_laporan"></div></div>
       </div>
       <div class="tab-content" id="tab-penjualan_laporan_rupa">
         <div class="table-wrapper"><div id="table-penjualan_laporan_rupa"></div></div>
+      </div>
+      <div class="tab-content" id="tab-penjualan_laporan_nonpkp">
+        <div class="table-wrapper"><div id="table-penjualan_laporan_nonpkp"></div></div>
       </div>
       <div class="tab-content" id="tab-batal">
         <div class="pb-bar">
@@ -618,6 +629,8 @@
       penjualan_rupa:  { data: [], filtered: [], page: 1, search: '' },
       penjualan_laporan: { data: [], filtered: [], page: 1, search: '' },
       penjualan_laporan_rupa: { data: [], filtered: [], page: 1, search: '' },
+      penjualan_nonpkp: { data: [], filtered: [], page: 1, search: '' },
+      penjualan_laporan_nonpkp: { data: [], filtered: [], page: 1, search: '' },
       batal:       { data: [], filtered: [], page: 1, search: '' },
     };
 
@@ -1042,6 +1055,8 @@
 
     /* ===== Aturan klasifikasi ===== */
     const MINYAK_RE = /FITRI/i;
+    // Produk NON-PKP: dipisah dari Rupa-Rupa. Tambah produk lain dengan menambah pola di sini, pisahkan dengan |
+    const NONPKP_RE = /SAMBAL\s+REF+IL\s+600\s*ML/i;
     const isCash  = r => /^cash$/i.test(String(r.Pembayaran || '').trim());
     const isTempo = r => /^tempo$/i.test(String(r.Pembayaran || '').trim());
 
@@ -1057,17 +1072,19 @@
       });
 
       const MNYK = r => MINYAK_RE.test(String(r.Produk || ''));
+      const NPKP = r => NONPKP_RE.test(String(r.Produk || ''));
       const CASH = r => isCash(r);
       const TMPO = r => isTempo(r);
 
       tabState.lengkap.data     = allData;
       tabState.cash_fitri.data  = allData.filter(r => CASH(r) && MNYK(r));
-      tabState.cash_rupa.data   = allData.filter(r => CASH(r) && !MNYK(r));
+      tabState.cash_rupa.data   = allData.filter(r => CASH(r) && !MNYK(r) && !NPKP(r));
       tabState.tempo_fitri.data = allData.filter(r => TMPO(r) && MNYK(r));
-      tabState.tempo_rupa.data  = allData.filter(r => TMPO(r) && !MNYK(r));
+      tabState.tempo_rupa.data  = allData.filter(r => TMPO(r) && !MNYK(r) && !NPKP(r));
       // Tab gabungan per kelompok produk: mencakup Cash dan Tempo.
       tabState.penjualan_fitri.data = allData.filter(r => MNYK(r) && (CASH(r) || TMPO(r)));
-      tabState.penjualan_rupa.data  = allData.filter(r => !MNYK(r) && (CASH(r) || TMPO(r)));
+      tabState.penjualan_rupa.data  = allData.filter(r => !MNYK(r) && !NPKP(r) && (CASH(r) || TMPO(r)));
+      tabState.penjualan_nonpkp.data = allData.filter(r => NPKP(r) && (CASH(r) || TMPO(r)));
 
       for (const key of Object.keys(tabState)) {
         tabState[key].filtered = tabState[key].data;
@@ -1105,7 +1122,8 @@
         if (pay === 'CASH') base = base.filter(r => isCash(r));
         else if (pay === 'TEMPO') base = base.filter(r => isTempo(r));
         if (prod === 'MINYAK') base = base.filter(r => MINYAK_RE.test(String(r.Produk || '')));
-        else if (prod === 'RUPA') base = base.filter(r => !MINYAK_RE.test(String(r.Produk || '')));
+        else if (prod === 'RUPA') base = base.filter(r => !MINYAK_RE.test(String(r.Produk || '')) && !NONPKP_RE.test(String(r.Produk || '')));
+        else if (prod === 'NONPKP') base = base.filter(r => NONPKP_RE.test(String(r.Produk || '')));
       }
 
       if (q) {
@@ -1197,9 +1215,11 @@
       catatanLap[lapKunci(dataLaporan().tabel[i].t)] = teks;
       try { localStorage.setItem('baru-catatan-laporan', JSON.stringify(catatanLap)); } catch (e) {}
     }
-    const lapRupa = () => currentTab === 'penjualan_laporan_rupa';
-    const lapData = () => tabState[lapRupa() ? 'penjualan_rupa' : 'penjualan_fitri'].data;
-    const lapKunci = t => (lapRupa() ? 'Rupa: ' : '') + t;
+    const lapRupa = () => currentTab === 'penjualan_laporan_rupa' || currentTab === 'penjualan_laporan_nonpkp';   // format satuan campur
+    const lapNonPkp = () => currentTab === 'penjualan_laporan_nonpkp';
+    const lapNama = () => lapNonPkp() ? 'NON-PKP' : lapRupa() ? 'RUPA-RUPA' : 'MINYAK FITRI';
+    const lapData = () => tabState[lapNonPkp() ? 'penjualan_nonpkp' : lapRupa() ? 'penjualan_rupa' : 'penjualan_fitri'].data;
+    const lapKunci = t => (lapNonPkp() ? 'NonPKP: ' : lapRupa() ? 'Rupa: ' : '') + t;
     const satuQty = (list, q) => new Set(list.map(r => r.Satuan || '-')).size > 1 ? '' : q;   // satuan campur: Qty tidak dijumlahkan
     function dataLaporan() {
       const nama = k => k ? BULAN[parseInt(k.split('-')[1], 10) - 1] + ' ' + k.split('-')[0] : 'Tanpa tanggal';
@@ -1313,7 +1333,7 @@
       // Kolom A dikosongkan; kop di baris 3-4, judul di baris 5-6, tabel mulai B8.
       ws.getCell('B3').value = 'CV. GAJAH MAS';
       ws.getCell('B4').value = 'Dk.Candi RT 01 RW 01 Karanganyar Kebumen';
-      ['LAPORAN PENJUALAN ' + (lapRupa() ? 'RUPA-RUPA' : 'MINYAK FITRI'), x.t].forEach((teks, r) => {
+      ['LAPORAN PENJUALAN ' + lapNama(), x.t].forEach((teks, r) => {
         ws.mergeCells(5 + r, 2, 5 + r, n + 1);
         const c = ws.getCell(5 + r, 2);
         c.value = teks;
@@ -1370,7 +1390,7 @@
       ws.pageSetup.printArea = 'B1:' + ws.getColumn(n + 1).letter + (br + 5);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-      a.download = x.t + (lapRupa() ? ' - Rupa-Rupa.xlsx' : ' - Minyak Fitri.xlsx');
+      a.download = x.t + (lapRupa() ? ' - ' + lapNama().replace('RUPA-RUPA','Rupa-Rupa') + '.xlsx' : ' - Minyak Fitri.xlsx');
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
